@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        .valid { color: green; }
+        .invalid { color: red; }
+    </style>
+</head>
+<body>
+    <form id="form">
+        <label for="name">Name:</label>
+        <input type="text" id="name" placeholder="Enter your name" required>
+        <br><br>
+
+        <label for="email">Email:</label>
+        <input type="email" id="email" placeholder="Enter your email" required>
+        <br><br>
+
+        <label for="password">Password:</label>
+        <input type="password" id="password" placeholder="Enter your password" required>
+
+        <div class="rules" id="password-rules" hidden>
+            <div id="rule-length" class="rule invalid">✖ At least 6 characters</div>
+            <div id="rule-special" class="rule invalid">✖ Must include a special character (!@#$...)</div>
+            <div id="rule-uppercase" class="rule invalid">✖ Must include an uppercase letter (A-Z)</div>
+        </div>
+        <br>
+
+        <button type="submit">Submit</button>
+    </form>
+
+    <p id="message"></p>
+
+    <script>
+    const form = document.getElementById("form");
+    const password = document.getElementById("password");
+    const message = document.getElementById("message");
+
+    password.addEventListener("input", () => {
+        document.getElementById("password-rules").hidden = false;
+
+        const length = password.value.length >= 6;
+        const special = /[!@#$%^&*(),.?":{}|<>]/.test(password.value);
+        const uppercase = /[A-Z]/.test(password.value);
+
+        document.getElementById("rule-length").classList.toggle("valid", length);
+        document.getElementById("rule-length").classList.toggle("invalid", !length);
+
+        document.getElementById("rule-special").classList.toggle("valid", special);
+        document.getElementById("rule-special").classList.toggle("invalid", !special);
+
+        document.getElementById("rule-uppercase").classList.toggle("valid", uppercase);
+        document.getElementById("rule-uppercase").classList.toggle("invalid", !uppercase);
+    });
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const name = document.getElementById("name").value;
+        const email = document.getElementById("email").value;
+
+        if (name === "" || email === "" || password.value === "") {
+            message.textContent = "Please fill in all fields.";
+        } else {
+            message.textContent = "Success!";
+            form.reset();
+        }
+    });
+    </script>
+</body>
+</html>
