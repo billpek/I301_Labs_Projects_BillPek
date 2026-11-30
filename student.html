@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Page</title>
+</head>
+<body>
+
+<h1>Welcome Student</h1>
+<p>Name: <span id="studentName"></span></p>
+<p id="gradeText">Grade:</p>
+
+<!-- Connects to Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+
+<!-- Accesses the database -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+<!-- Handles user login -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+
+<script>
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyA499Y96-T7M5XlEKhosmVh59LekQxBqO8",
+  authDomain: "it301-student-database.firebaseapp.com",
+  projectId: "it301-student-database",
+  storageBucket: "it301-student-database.firebasestorage.app",
+  messagingSenderId: "281842080606",
+  appId: "1:281842080606:web:a5cdcdf606ba001c24cdcf"
+};
+
+// Connect to Firebase
+firebase.initializeApp(firebaseConfig);
+
+// Connect to Authentication
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const gradeText = document.getElementById('gradeText');
+const studentName = document.getElementById('studentName');
+
+auth.onAuthStateChanged(async function(user) {
+  if (user === null) {
+    window.location.href = "signin.html";
+    return;
+  }
+  const snapshot = await db.collection("students")
+    .doc(user.uid).get();
+  studentName.textContent = snapshot.data().name;
+  gradeText.textContent = "Grade: " + snapshot.data().grade;
+});
+</script>
+</body>
+</html>

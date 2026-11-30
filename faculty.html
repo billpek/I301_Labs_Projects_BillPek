@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Faculty Page</title>
+</head>
+<body>
+
+<h1>Welcome Faculty</h1>
+<p id="gradeText">Ali's Grade:</p>
+
+<input type="number" id="newGrade" placeholder="New grade">
+<button id="update">Update Grade</button>
+<p id="message"></p>
+
+<!-- Connects to Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+
+<!-- Accesses the database -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+<!-- Handles user login -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+
+<script>
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyA499Y96-T7M5XlEKhosmVh59LekQxBqO8",
+  authDomain: "it301-student-database.firebaseapp.com",
+  projectId: "it301-student-database",
+  storageBucket: "it301-student-database.firebasestorage.app",
+  messagingSenderId: "281842080606",
+  appId: "1:281842080606:web:a5cdcdf606ba001c24cdcf"
+};
+
+// Connect to Firebase
+firebase.initializeApp(firebaseConfig);
+
+// Connect to Authentication
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const gradeText = document.getElementById('gradeText');
+const newGrade = document.getElementById('newGrade');
+const update = document.getElementById('update');
+const message = document.getElementById('message');
+
+const aliDoc = db.collection("students").doc("H4FZkuGfgZdVO8HnyC1dOk88kqz2");
+
+async function showGrade() {
+  const snapshot = await aliDoc.get();
+  gradeText.textContent = "Ali's Grade: " + snapshot.data().grade;
+}
+
+auth.onAuthStateChanged(user => {
+  if (!user) {
+    window.location.href = "signin.html";
+    return;
+  }
+  showGrade();
+});
+
+update.addEventListener('click', async function() {
+  try {
+    await aliDoc.update({ grade: Number(newGrade.value) });
+    message.textContent = "Grade updated.";
+    showGrade();
+  } catch (error) {
+    message.textContent = "Update failed.";
+  }
+});
+</script>
+</body>
+</html>

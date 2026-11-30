@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Log In</title>
+</head>
+<body>
+
+<label for="email">Email:</label>
+<input type="email" id="email">
+<br><br>
+
+<label for="password">Password:</label>
+<input type="password" id="password">
+<br><br>
+
+<button id="login">Login</button>
+<p id="message"></p>
+
+<!-- Connects to Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+
+<!-- Accesses the database -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+<!-- Handles user login -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+
+<script>
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyA499Y96-T7M5XlEKhosmVh59LekQxBqO8",
+  authDomain: "it301-student-database.firebaseapp.com",
+  projectId: "it301-student-database",
+  storageBucket: "it301-student-database.firebasestorage.app",
+  messagingSenderId: "281842080606",
+  appId: "1:281842080606:web:a5cdcdf606ba001c24cdcf"
+};
+
+// Connect to Firebase
+firebase.initializeApp(firebaseConfig);
+
+// Connect to Authentication
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// Get HTML elements
+const email = document.getElementById('email');
+const password = document.getElementById('password');
+const log = document.getElementById('login');
+const message = document.getElementById('message');
+
+log.addEventListener('click', async function() {
+  try {
+    const cred = await auth.signInWithEmailAndPassword(
+      email.value.trim(), password.value);
+    const uid = cred.user.uid;
+
+    const userDoc = await db.collection("users").doc(uid).get();
+    const role = userDoc.data().role;
+
+    if (role === "faculty") {
+      window.location.href = "faculty.html";
+    } else {
+      window.location.href = "student.html";
+    }
+  } catch (error) {
+    message.textContent = "Login failed. Check your details.";
+  }
+});
+</script>
+</body>
+</html>
