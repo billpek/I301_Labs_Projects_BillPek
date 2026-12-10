@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Subscription Tracker</title>
+    <link rel="stylesheet" href="IT301_Project2_Style.css">
+</head>
+<body>
+    <main>
+        <p class="top">
+            <span id="userEmail"></span>
+            <button type="button" id="logout">Log Out</button>
+        </p>
+
+        <h1>Subscription Tracker</h1>
+
+        <section>
+            <h2>Add a Subscription</h2>
+
+            <label for="name">Service Name</label>
+            <input type="text" id="name">
+
+            <label for="cost">Monthly Cost ($)</label>
+            <input type="number" id="cost">
+
+            <label for="category">Category</label>
+            <select id="category">
+                <option value="">Choose a category</option>
+                <option value="Streaming">Streaming</option>
+                <option value="Music">Music</option>
+                <option value="Gaming">Gaming</option>
+                <option value="Fitness">Fitness</option>
+                <option value="Technology">Technology</option>
+                <option value="Other">Other</option>
+            </select>
+
+            <label for="renewalDay">Renewal Day (1-31)</label>
+            <input type="number" id="renewalDay">
+
+            <label for="status">Status</label>
+            <select id="status">
+                <option value="Active">Active</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+
+            <br>
+            <button type="button" id="add">Add Subscription</button>
+
+            <p id="message"></p>
+        </section>
+
+        <section>
+            <h2>Search and Filter</h2>
+
+            <label for="search">Search by Name</label>
+            <input type="text" id="search">
+
+            <label for="filter">Filter by Category</label>
+            <select id="filter">
+                <option value="All">All</option>
+                <option value="Streaming">Streaming</option>
+                <option value="Music">Music</option>
+                <option value="Gaming">Gaming</option>
+                <option value="Fitness">Fitness</option>
+                <option value="Technology">Technology</option>
+                <option value="Other">Other</option>
+            </select>
+        </section>
+
+        <section>
+            <h2>Summary</h2>
+            <p>Monthly Total: $<span id="monthlyTotal">0.00</span></p>
+            <p>Yearly Total: $<span id="yearlyTotal">0.00</span></p>
+            <p>Active Subscriptions: <span id="activeCount">0</span></p>
+        </section>
+
+        <section id="list">
+            <h2>My Subscriptions</h2>
+        </section>
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCkrbBB6Y8LChTZB6MvdY1ttke1QU5u9tY",
+            authDomain: "subscription-tracker-90375.firebaseapp.com",
+            projectId: "subscription-tracker-90375",
+            storageBucket: "subscription-tracker-90375.firebasestorage.app",
+            messagingSenderId: "291672023578",
+            appId: "1:291672023578:web:52201196941cc4c9ad27a3"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        const nameInput = document.getElementById("name");
+        const costInput = document.getElementById("cost");
+        const categorySelect = document.getElementById("category");
+        const renewalDayInput = document.getElementById("renewalDay");
+        const statusSelect = document.getElementById("status");
+        const addButton = document.getElementById("add");
+        const messageText = document.getElementById("message");
+        const searchInput = document.getElementById("search");
+        const filterSelect = document.getElementById("filter");
+        const monthlyTotalText = document.getElementById("monthlyTotal");
+        const yearlyTotalText = document.getElementById("yearlyTotal");
+        const activeCountText = document.getElementById("activeCount");
+        const listSection = document.getElementById("list");
+        const userEmailText = document.getElementById("userEmail");
+        const logoutButton = document.getElementById("logout");
+
+        let subscriptions = [];
+        let editId = "";
+
+        function showMessage(text) {
+            messageText.textContent = text;
+        }
+
+        function validateForm() {
+            const day = Number(renewalDayInput.value);
+
+            if (nameInput.value.trim() === "") {
+                return "Please enter a service name.";
+            }
+
+            if (costInput.value === "" || Number(costInput.value) <= 0) {
+                return "Please enter a monthly cost greater than 0.";
+            }
+
+            if (categorySelect.value === "") {
+                return "Please choose a category.";
+            }
+
+            if (renewalDayInput.value === "" || day < 1 || day > 31) {
+                return "Please enter a renewal day between 1 and 31.";
+            }
+
+            return "";
+        }
+
+        function clearForm() {
+            nameInput.value = "";
+            costInput.value = "";
+            categorySelect.value = "";
+            renewalDayInput.value = "";
+            statusSelect.value = "Active";
+            editId = "";
+            addButton.textContent = "Add Subscription";
+        }
+
+        function updateSummary() {
+            let total = 0;
+            let activeCount = 0;
+
+            subscriptions.forEach(sub => {
+                if (sub.status === "Active") {
+                    total = total + sub.cost;
+                    activeCount = activeCount + 1;
+                }
+            });
+
+            monthlyTotalText.textContent = total.toFixed(2);
+            yearlyTotalText.textContent = (total * 12).toFixed(2);
+            activeCountText.textContent = activeCount;
+        }
+
+        function displaySubscriptions() {
+            document.querySelectorAll('article').forEach(article => article.remove());
+
+            const searchText = searchInput.value.toLowerCase();
+            const category = filterSelect.value;
+
+            const results = subscriptions.filter(sub =>
+                sub.name.toLowerCase().includes(searchText) &&
+                (category === "All" || sub.category === category)
+            );
+
+            results.forEach(sub => {
+                const article = document.createElement('article');
+
+                const title = document.createElement('h3');
+                title.textContent = sub.name;
+
+                const costText = document.createElement('p');
+                costText.textContent = "Cost: $" + sub.cost.toFixed(2);
+
+                const yearlyText = document.createElement('p');
+                yearlyText.textContent = "Yearly Cost: $" + (sub.cost * 12).toFixed(2);
+
+                const categoryText = document.createElement('p');
+                categoryText.textContent = "Category: " + sub.category;
+
+                const dayText = document.createElement('p');
+                dayText.textContent = "Renews on day: " + sub.renewalDay;
+
+                const statusText = document.createElement('p');
+                statusText.textContent = "Status: " + sub.status;
+
+                const editButton = document.createElement('button');
+                editButton.type = "button";
+                editButton.textContent = "Edit";
+                editButton.addEventListener('click', () => startEdit(sub.id));
+
+                const deleteButton = document.createElement('button');
+                deleteButton.type = "button";
+                deleteButton.textContent = "Delete";
+                deleteButton.addEventListener('click', () => deleteSubscription(sub.id));
+
+                article.appendChild(title);
+                article.appendChild(costText);
+                article.appendChild(yearlyText);
+                article.appendChild(categoryText);
+                article.appendChild(dayText);
+                article.appendChild(statusText);
+                article.appendChild(editButton);
+                article.appendChild(deleteButton);
+
+                listSection.appendChild(article);
+            });
+        }
+
+        async function loadSubscriptions() {
+            try {
+                const snapshot = await db.collection('subscriptions').where('userId', '==', auth.currentUser.uid).get();
+
+                subscriptions = [];
+
+                snapshot.forEach(doc => {
+                    subscriptions.push({
+                        id: doc.id,
+                        name: doc.data().name,
+                        cost: doc.data().cost,
+                        category: doc.data().category,
+                        renewalDay: doc.data().renewalDay,
+                        status: doc.data().status
+                    });
+                });
+
+                displaySubscriptions();
+                updateSummary();
+
+            } catch (error) {
+                console.error("Firebase error:", error);
+                showMessage("Could not load your subscriptions.");
+            }
+        }
+
+        function startEdit(id) {
+            const sub = subscriptions.find(sub => sub.id === id);
+
+            nameInput.value = sub.name;
+            costInput.value = sub.cost;
+            categorySelect.value = sub.category;
+            renewalDayInput.value = sub.renewalDay;
+            statusSelect.value = sub.status;
+
+            editId = id;
+            addButton.textContent = "Save Changes";
+            showMessage("Editing " + sub.name + ". Make your changes and click Save Changes.");
+        }
+
+        async function deleteSubscription(id) {
+            const sub = subscriptions.find(sub => sub.id === id);
+
+            if (confirm("Delete " + sub.name + "?") === false) {
+                return;
+            }
+
+            try {
+                await db.collection('subscriptions').doc(id).delete();
+
+                if (editId === id) {
+                    clearForm();
+                }
+
+                showMessage(sub.name + " was deleted.");
+                loadSubscriptions();
+
+            } catch (error) {
+                console.error("Firebase error:", error);
+                showMessage("Could not delete the subscription.");
+            }
+        }
+
+        addButton.addEventListener('click', async function(event) {
+            const error = validateForm();
+
+            if (error !== "") {
+                showMessage(error);
+                return;
+            }
+
+            const subscription = {
+                name: nameInput.value.trim(),
+                cost: Number(costInput.value),
+                category: categorySelect.value,
+                renewalDay: Number(renewalDayInput.value),
+                status: statusSelect.value,
+                userId: auth.currentUser.uid
+            };
+
+            try {
+                if (editId === "") {
+                    await db.collection('subscriptions').add(subscription);
+                    showMessage(subscription.name + " was added.");
+                } else {
+                    await db.collection('subscriptions').doc(editId).update(subscription);
+                    showMessage(subscription.name + " was updated.");
+                }
+
+                clearForm();
+                loadSubscriptions();
+
+            } catch (error) {
+                console.error("Firebase error:", error);
+                showMessage("Could not save the subscription.");
+            }
+        });
+
+        searchInput.addEventListener('input', function(event) {
+            displaySubscriptions();
+        });
+
+        filterSelect.addEventListener('change', function(event) {
+            displaySubscriptions();
+        });
+
+        logoutButton.addEventListener('click', function(event) {
+            auth.signOut();
+        });
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                userEmailText.textContent = "Logged in as " + user.email;
+                loadSubscriptions();
+            } else {
+                window.location.href = "IT301_Project2_Login.html";
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+body {
+    background-color: lightgray;
+    font-family: Arial;
+}
+
+main {
+    background-color: #000050;
+    color: white;
+    width: 700px;
+    margin: 20px auto;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.top {
+    text-align: right;
+}
+
+h1 {
+    text-align: center;
+    font-size: 36px;
+    letter-spacing: 2px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid white;
+}
+
+section {
+    background-color: gray;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 10px;
+}
+
+label {
+    display: block;
+    margin-top: 10px;
+}
+
+input, select {
+    width: 200px;
+    padding: 5px;
+    border-radius: 5px;
+}
+
+button {
+    background-color: lightgray;
+    padding: 6px 12px;
+    margin-top: 10px;
+    border-radius: 5px;
+}
+
+article {
+    border: 1px solid white;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 8px;
+}
